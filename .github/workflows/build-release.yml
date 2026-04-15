@@ -1,0 +1,83 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-glibc:
+    name: Build (glibc / aarch64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc-aarch64-linux-gnu
+
+      - name: Build
+        run: |
+          cmake -B build \
+            -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j$(nproc)
+
+      - name: Package artifact
+        run: |
+          mkdir -p dist
+          cp build/libvulkan_vortek.so dist/libvulkan_vortek.so
+          tar -czf vortek-glibc-aarch64.tar.gz -C dist .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vortek-glibc-aarch64
+          path: vortek-glibc-aarch64.tar.gz
+
+  build-bionic:
+    name: Build (bionic / aarch64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with Android NDK
+        run: |
+          cmake -B build \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j$(nproc)
+
+      - name: Package artifact
+        run: |
+          mkdir -p dist
+          cp build/libvulkan_vortek.so dist/libvulkan_vortek.so
+          tar -czf vortek-bionic-aarch64.tar.gz -C dist .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vortek-bionic-aarch64
+          path: vortek-bionic-aarch64.tar.gz
+
+  release:
+    name: Create Release
+    needs: [build-glibc, build-bionic]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: false
+          body: ""
+          files: |
+            artifacts/vortek-glibc-aarch64/vortek-glibc-aarch64.tar.gz
+            artifacts/vortek-bionic-aarch64/vortek-bionic-aarch64.tar.gz
