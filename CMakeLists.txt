@@ -26,7 +26,9 @@ add_library(vulkan_vortek SHARED
 
 if(ANDROID)
     target_compile_definitions(vulkan_vortek PRIVATE VORTEK_CLIENT)
+    target_compile_definitions(vulkan_vortek PRIVATE VK_USE_PLATFORM_ANDROID_KHR=1)
     string(REGEX REPLACE "-Wl,--no-undefined( |$)" "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS}")
     find_library(log-lib log)
-    target_link_libraries(vulkan_vortek ${log-lib})
+    find_library(android-lib android)
+    target_link_libraries(vulkan_vortek ${log-lib} ${android-lib})
 endif()

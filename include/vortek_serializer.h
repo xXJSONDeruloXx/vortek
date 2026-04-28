@@ -22760,6 +22760,13 @@ static inline int vt_sizeof_VkMemoryAllocateInfo(VkMemoryAllocateInfo* val) {
                 bufferSize += vt_sizeof_VkMemoryOpaqueCaptureAddressAllocateInfo((VkMemoryOpaqueCaptureAddressAllocateInfo*)pNext);
                 break;
             }
+#ifdef __ANDROID__
+            case VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID: {
+                bufferSize += 4;
+                bufferSize += vt_sizeof_VkImportAndroidHardwareBufferInfoANDROID((VkImportAndroidHardwareBufferInfoANDROID*)pNext);
+                break;
+            }
+#endif
             default: {
                 bufferSize += 4;
                 break;
@@ -22829,6 +22836,16 @@ static inline void vt_serialize_VkMemoryAllocateInfo(VkMemoryAllocateInfo* val, 
                     bufferOffset += itemSize;
                     break;
                 }
+#ifdef __ANDROID__
+            case VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID: {
+                int itemSize = vt_sizeof_VkImportAndroidHardwareBufferInfoANDROID((VkImportAndroidHardwareBufferInfoANDROID*)pNext);
+                *(int*)(outputBuffer + bufferOffset) = itemSize;
+                bufferOffset += 4;
+                vt_serialize_VkImportAndroidHardwareBufferInfoANDROID((VkImportAndroidHardwareBufferInfoANDROID*)pNext, outputBuffer + bufferOffset);
+                bufferOffset += itemSize;
+                break;
+            }
+#endif
                 default: {
                     *(int*)(outputBuffer + bufferOffset) = 0;
                     bufferOffset += 4;
@@ -22945,6 +22962,22 @@ static inline void vt_unserialize_VkMemoryAllocateInfo(VkMemoryAllocateInfo* val
                 }
                 break;
             }
+#ifdef __ANDROID__
+            case VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID: {
+                VkImportAndroidHardwareBufferInfoANDROID* item = !pNextIsNULL ? findNextVkStructure(val->pNext, VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID) : NULL;
+                if (item) {
+                    int itemSize = vt_sizeof_VkImportAndroidHardwareBufferInfoANDROID(item);
+                    *(int*)(outputBuffer + bufferOffset) = itemSize;
+                    bufferOffset += 4;
+                    vt_serialize_VkImportAndroidHardwareBufferInfoANDROID(item, outputBuffer + bufferOffset);
+                    bufferOffset += itemSize;
+                } else {
+                    *(int*)(outputBuffer + bufferOffset) = 0;
+                    bufferOffset += 4;
+                }
+                break;
+            }
+#endif
             default: {
                 bufferOffset += 4;
                 break;
@@ -46403,3 +46436,129 @@ static inline void vt_unserialize_vkGetShaderModuleCreateInfoIdentifierEXT(VkDev
 }
 
 #endif
+// ── Android Hardware Buffer support for LSFG frame generation ──────────────
+// AHardwareBuffer pointers are passed as uint64_t values through the IPC
+// because the Vortek client and server run in the same Android process,
+// so AHB pointers are valid on both sides.
+#ifdef __ANDROID__
+
+// ── VkImportAndroidHardwareBufferInfoANDROID ───────────────────────────────
+static inline int vt_sizeof_VkImportAndroidHardwareBufferInfoANDROID(VkImportAndroidHardwareBufferInfoANDROID* val) {
+    return 4 + 8 + 8; // sType + pNext(null on wire) + buffer(ptr as u64)
+}
+static inline void vt_serialize_VkImportAndroidHardwareBufferInfoANDROID(VkImportAndroidHardwareBufferInfoANDROID* val, char* buf) {
+    int off = 0;
+    *(VkStructureType*)(buf + off) = val->sType; off += 4;
+    *(uint64_t*)(buf + off) = 0; off += 8;
+    *(uint64_t*)(buf + off) = (uint64_t)(uintptr_t)val->buffer; off += 8;
+}
+static inline void vt_unserialize_VkImportAndroidHardwareBufferInfoANDROID(VkImportAndroidHardwareBufferInfoANDROID* val, char* buf, MemoryPool* mp) {
+    int off = 0;
+    val->sType = *(VkStructureType*)(buf + off); off += 4;
+    off += 8;
+    val->buffer = (AHardwareBuffer*)(uintptr_t)*(uint64_t*)(buf + off); off += 8;
+    val->pNext = NULL;
+}
+
+// ── VkAndroidHardwareBufferFormatPropertiesANDROID ─────────────────────────
+static inline int vt_sizeof_VkAndroidHardwareBufferFormatPropertiesANDROID(VkAndroidHardwareBufferFormatPropertiesANDROID* val) {
+    return 4 + 8 + 4 + 8 + 4 + 16 + 4 + 4 + 4 + 4;
+}
+static inline void vt_serialize_VkAndroidHardwareBufferFormatPropertiesANDROID(VkAndroidHardwareBufferFormatPropertiesANDROID* val, char* buf) {
+    int off = 0;
+    *(VkStructureType*)(buf + off) = val->sType; off += 4;
+    *(uint64_t*)(buf + off) = 0; off += 8;
+    *(VkFormat*)(buf + off) = val->format; off += 4;
+    *(uint64_t*)(buf + off) = val->externalFormat; off += 8;
+    *(VkFormatFeatureFlags*)(buf + off) = val->formatFeatures; off += 4;
+    *(VkComponentSwizzle*)(buf + off) = val->samplerYcbcrConversionComponents.r; off += 4;
+    *(VkComponentSwizzle*)(buf + off) = val->samplerYcbcrConversionComponents.g; off += 4;
+    *(VkComponentSwizzle*)(buf + off) = val->samplerYcbcrConversionComponents.b; off += 4;
+    *(VkComponentSwizzle*)(buf + off) = val->samplerYcbcrConversionComponents.a; off += 4;
+    *(VkSamplerYcbcrModelConversion*)(buf + off) = val->suggestedYcbcrModel; off += 4;
+    *(VkSamplerYcbcrRange*)(buf + off) = val->suggestedYcbcrRange; off += 4;
+    *(VkChromaLocation*)(buf + off) = val->suggestedXChromaOffset; off += 4;
+    *(VkChromaLocation*)(buf + off) = val->suggestedYChromaOffset; off += 4;
+}
+static inline void vt_unserialize_VkAndroidHardwareBufferFormatPropertiesANDROID(VkAndroidHardwareBufferFormatPropertiesANDROID* val, char* buf, MemoryPool* mp) {
+    int off = 0;
+    val->sType = *(VkStructureType*)(buf + off); off += 4;
+    off += 8;
+    val->format = *(VkFormat*)(buf + off); off += 4;
+    val->externalFormat = *(uint64_t*)(buf + off); off += 8;
+    val->formatFeatures = *(VkFormatFeatureFlags*)(buf + off); off += 4;
+    val->samplerYcbcrConversionComponents.r = *(VkComponentSwizzle*)(buf + off); off += 4;
+    val->samplerYcbcrConversionComponents.g = *(VkComponentSwizzle*)(buf + off); off += 4;
+    val->samplerYcbcrConversionComponents.b = *(VkComponentSwizzle*)(buf + off); off += 4;
+    val->samplerYcbcrConversionComponents.a = *(VkComponentSwizzle*)(buf + off); off += 4;
+    val->suggestedYcbcrModel = *(VkSamplerYcbcrModelConversion*)(buf + off); off += 4;
+    val->suggestedYcbcrRange = *(VkSamplerYcbcrRange*)(buf + off); off += 4;
+    val->suggestedXChromaOffset = *(VkChromaLocation*)(buf + off); off += 4;
+    val->suggestedYChromaOffset = *(VkChromaLocation*)(buf + off); off += 4;
+    val->pNext = NULL;
+}
+
+// ── VkAndroidHardwareBufferPropertiesANDROID ────────────────────────────────
+static inline int vt_sizeof_VkAndroidHardwareBufferPropertiesANDROID(VkAndroidHardwareBufferPropertiesANDROID* val) {
+    int sz = 4; // sType
+    void* pNext = val->pNext;
+    while (pNext) {
+        sz += 4;
+        VkBaseOutStructure* sBase = pNext;
+        void* old = sBase->pNext; sBase->pNext = NULL;
+        switch (sBase->sType) {
+            case VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID:
+                sz += 4 + vt_sizeof_VkAndroidHardwareBufferFormatPropertiesANDROID((VkAndroidHardwareBufferFormatPropertiesANDROID*)pNext);
+                break;
+            default: sz += 4; break;
+        }
+        sBase->pNext = old; pNext = sBase->pNext;
+    }
+    sz += 4; // pNext terminator
+    sz += 8 + 4; // allocationSize + memoryTypeBits
+    return sz;
+}
+static inline void vt_serialize_VkAndroidHardwareBufferPropertiesANDROID(VkAndroidHardwareBufferPropertiesANDROID* val, char* buf) {
+    int off = 0;
+    *(VkStructureType*)(buf + off) = val->sType; off += 4;
+    void* pNext = val->pNext;
+    while (pNext) {
+        VkBaseOutStructure* sBase = pNext;
+        *(int*)(buf + off) = sBase->sType; off += 4;
+        void* old = sBase->pNext; sBase->pNext = NULL;
+        switch (sBase->sType) {
+            case VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID: {
+                int s = vt_sizeof_VkAndroidHardwareBufferFormatPropertiesANDROID((VkAndroidHardwareBufferFormatPropertiesANDROID*)pNext);
+                *(int*)(buf + off) = s; off += 4;
+                vt_serialize_VkAndroidHardwareBufferFormatPropertiesANDROID((VkAndroidHardwareBufferFormatPropertiesANDROID*)pNext, buf + off); off += s;
+                break;
+            }
+            default: *(int*)(buf + off) = 0; off += 4; break;
+        }
+        sBase->pNext = old; pNext = sBase->pNext;
+    }
+    *(int*)(buf + off) = 0; off += 4;
+    *(VkDeviceSize*)(buf + off) = val->allocationSize; off += 8;
+    *(uint32_t*)(buf + off) = val->memoryTypeBits; off += 4;
+}
+static inline void vt_unserialize_VkAndroidHardwareBufferPropertiesANDROID(VkAndroidHardwareBufferPropertiesANDROID* val, char* buf, MemoryPool* mp) {
+    int off = 0;
+    val->sType = *(VkStructureType*)(buf + off); off += 4;
+    val->pNext = NULL;
+    while (true) {
+        int st = *(int*)(buf + off); off += 4;
+        if (st == 0) break;
+        int sz = *(int*)(buf + off); off += 4;
+        if (st == VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID) {
+            auto* fp = (VkAndroidHardwareBufferFormatPropertiesANDROID*)malloc(sizeof(VkAndroidHardwareBufferFormatPropertiesANDROID));
+            vt_unserialize_VkAndroidHardwareBufferFormatPropertiesANDROID(fp, buf + off, mp);
+            fp->sType = (VkStructureType)st;
+            val->pNext = fp;
+        }
+        off += sz;
+    }
+    val->allocationSize = *(VkDeviceSize*)(buf + off); off += 8;
+    val->memoryTypeBits = *(uint32_t*)(buf + off); off += 4;
+}
+
+#endif // __ANDROID__

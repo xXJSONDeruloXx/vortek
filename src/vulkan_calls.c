@@ -1,6 +1,11 @@
 #include <sys/mman.h>
 #include <pthread.h>
 
+#ifdef __ANDROID__
+#include <android/hardware_buffer.h>
+#include <vulkan/vulkan_android.h>
+#endif
+
 #include "vortek.h"
 #include "vortek_serializer.h"
 #include "descriptor_update_template.h"
@@ -2043,6 +2048,24 @@ VkResult vt_call_vkGetMemoryFdPropertiesKHR(VkDevice device, VkExternalMemoryHan
     return VK_ERROR_INVALID_EXTERNAL_HANDLE;
 }
 
+#ifdef __ANDROID__
+VkResult vt_call_vkGetAndroidHardwareBufferPropertiesANDROID(VkDevice device, const AHardwareBuffer* hardwareBuffer, VkAndroidHardwareBufferPropertiesANDROID* pProperties) {
+    VT_CALL_LOCK();
+    VkObject* deviceObject = VkObject_fromHandle(device);
+    
+    // Serialize: device ID + AHardwareBuffer pointer as uint64
+    VT_SERIALIZE_CMD(vkGetAndroidHardwareBufferPropertiesANDROID, (VkDevice)&deviceObject->id, (uint64_t)(uintptr_t)hardwareBuffer, NULL);
+    VT_SEND_CHECKED(REQUEST_CODE_VK_GET_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID, VT_RETURN);
+    VT_RECV_CHECKED(VT_RETURN);
+    
+    if (result == VK_SUCCESS && pProperties) {
+        vt_unserialize_VkAndroidHardwareBufferPropertiesANDROID(pProperties, inputBuffer, &globalMemoryPool);
+    }
+    VT_CALL_UNLOCK();
+    return (VkResult)result;
+}
+#endif
+
 void vt_call_vkGetPhysicalDeviceExternalSemaphoreProperties(VkPhysicalDevice physicalDevice, const VkPhysicalDeviceExternalSemaphoreInfo* pExternalSemaphoreInfo, VkExternalSemaphoreProperties* pExternalSemaphoreProperties) {
     VT_CALL_LOCK();
     VkObject* physicalDeviceObject = VkObject_fromHandle(physicalDevice);
@@ -3323,6 +3346,9 @@ static const struct VulkanFunc vkDispatchTable[] = {
     {"vkGetPhysicalDeviceExternalBufferProperties", vt_call_vkGetPhysicalDeviceExternalBufferProperties},
     {"vkGetMemoryFdKHR", vt_call_vkGetMemoryFdKHR},
     {"vkGetMemoryFdPropertiesKHR", vt_call_vkGetMemoryFdPropertiesKHR},
+#ifdef __ANDROID__
+    {"vkGetAndroidHardwareBufferPropertiesANDROID", vt_call_vkGetAndroidHardwareBufferPropertiesANDROID},
+#endif
     {"vkGetPhysicalDeviceExternalSemaphoreProperties", vt_call_vkGetPhysicalDeviceExternalSemaphoreProperties},
     {"vkGetSemaphoreFdKHR", vt_call_vkGetSemaphoreFdKHR},
     {"vkImportSemaphoreFdKHR", vt_call_vkImportSemaphoreFdKHR},

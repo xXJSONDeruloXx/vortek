@@ -7,7 +7,7 @@
 #define REQUEST_CODE_SEND_EXTRA_DATA 2
 
 #define REQUEST_CODE_VK_CALL_START 100
-#define REQUEST_CODE_VK_CALL_COUNT 254
+#define REQUEST_CODE_VK_CALL_COUNT 255
 
 #define REQUEST_CODE_VK_CREATE_INSTANCE 100
 #define REQUEST_CODE_VK_DESTROY_INSTANCE 101
@@ -263,6 +263,7 @@
 #define REQUEST_CODE_VK_CMD_END_RENDERING 351
 #define REQUEST_CODE_VK_GET_SHADER_MODULE_IDENTIFIER_EXT 352
 #define REQUEST_CODE_VK_GET_SHADER_MODULE_CREATE_INFO_IDENTIFIER_EXT 353
+#define REQUEST_CODE_VK_GET_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID 354
 
 #if DEBUG_MODE
 static const char* requestCodeStrings[] = {
@@ -520,6 +521,7 @@ static const char* requestCodeStrings[] = {
     "vkCmdEndRendering",
     "vkGetShaderModuleIdentifierEXT",
     "vkGetShaderModuleCreateInfoIdentifierEXT",
+    "vkGetAndroidHardwareBufferPropertiesANDROID",
 };
 
 static inline const char* requestCodeToString(short requestCode) {

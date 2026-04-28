@@ -82,6 +82,9 @@
 #include <pthread.h>
 
 #include "vulkan/vulkan.h"
+#ifdef __ANDROID__
+#include "vulkan/vulkan_android.h"
+#endif
 #include "request_codes.h"
 #include "vk_object.h"
 #include "arrays.h"
